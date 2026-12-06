@@ -1,8 +1,6 @@
-<!-- Generated from the Quartermaster guide; changes here are overwritten. -->
-
 # Quartermaster guide
 
-How to set up the Quartermaster server and use the apps. The same guide is on the website: <https://stokbaek.org/quartermaster/guide>.
+How to set up the Quartermaster server and use the apps.
 
 1. [Install the server](install.md) — Run the Quartermaster server in Kubernetes with the Helm chart, with PostgreSQL.
 2. [First steps](first-steps.md) — The settings to make after the first sign-in, in the order that works best.

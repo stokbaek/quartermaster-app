@@ -1,4 +1,3 @@
-<!-- Generated from the Quartermaster guide; changes here are overwritten. -->
 # Requests and users
 
 ## Users and roles
@@ -37,5 +36,5 @@ Something wrong with a movie or episode (no sound, wrong subtitles)? **Report a
 problem** on its page. The admin answers in the issue, and can replace the file with a
 new download.
 
-To report a problem with Quartermaster itself, use the [issues page](https://stokbaek.org/quartermaster/issues),
-or **Settings → Feedback** in the app.
+To report a problem with Quartermaster itself, open an [issue](https://github.com/stokbaek/quartermaster-app/issues) on GitHub, or use
+**Settings → Feedback** in the app, which fills in the versions for you.

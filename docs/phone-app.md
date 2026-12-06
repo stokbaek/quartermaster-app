@@ -1,4 +1,3 @@
-<!-- Generated from the Quartermaster guide; changes here are overwritten. -->
 # The phone app
 
 ## Install

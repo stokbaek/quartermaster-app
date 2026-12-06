@@ -1,4 +1,3 @@
-<!-- Generated from the Quartermaster guide; changes here are overwritten. -->
 # Troubleshooting
 
 ## Movies show no information
@@ -25,4 +24,5 @@ background. See [The phone app](phone-app.md).
 
 ## Something else
 
-Look at the [issues](https://stokbaek.org/quartermaster/issues): maybe it is known. If not, report it there.
+Look at the [issues](https://github.com/stokbaek/quartermaster-app/issues): maybe it is known. If not, open a new issue there
+(you need a GitHub account), or use **Settings → Feedback** in the app.

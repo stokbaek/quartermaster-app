@@ -1,4 +1,3 @@
-<!-- Generated from the Quartermaster guide; changes here are overwritten. -->
 # Install the server
 
 Quartermaster is one server program with a database. The web app is in the same

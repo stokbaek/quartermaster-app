@@ -1,4 +1,3 @@
-<!-- Generated from the Quartermaster guide; changes here are overwritten. -->
 # Move in from the old apps
 
 **Settings → Import from other apps** reads the old apps through their API. Your files

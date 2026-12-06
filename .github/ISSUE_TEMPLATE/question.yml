@@ -1,0 +1,24 @@
+name: Ask a question
+description: How do I …? Look at the guide first.
+labels: [question]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The [guide](https://github.com/stokbaek/quartermaster-app/blob/main/docs/README.md) answers many questions.
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The app fills this in.
+  - type: input
+    id: platform
+    attributes:
+      label: Where
+      description: Android app, web app, or the server.

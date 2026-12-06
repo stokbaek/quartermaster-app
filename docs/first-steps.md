@@ -1,4 +1,3 @@
-<!-- Generated from the Quartermaster guide; changes here are overwritten. -->
 # First steps
 
 Open **Settings** and make these settings in this order. Each one needs the one

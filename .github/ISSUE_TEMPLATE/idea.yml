@@ -1,0 +1,26 @@
+name: Suggest an idea
+description: A feature or a change you want in Quartermaster.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What do you want?
+      description: Describe the feature or the change.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why?
+      description: What would you do with it? What do you do now instead?
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The app fills this in.
+  - type: input
+    id: platform
+    attributes:
+      label: Where
+      description: Android app, web app, or the server.

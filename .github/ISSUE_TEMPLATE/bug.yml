@@ -1,0 +1,43 @@
+name: Report a problem
+description: Something in Quartermaster does not work.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Look at the [open issues](https://github.com/stokbaek/quartermaster-app/issues) first: maybe it is known. Do not write passwords, API keys or tokens.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it?
+      description: The steps that show the problem, if you know them.
+      placeholder: |
+        1. Open …
+        2. Click …
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Settings → System shows the version of the server. The app fills this in.
+      placeholder: app 1.0.0, server 1.0.0
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Where
+      description: Android app, web app, or the server itself.
+      placeholder: Android app
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log lines
+      description: The errors of Settings → System → Logs around the time of the problem, if any.
+      render: text

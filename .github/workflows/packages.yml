@@ -1,0 +1,81 @@
+name: packages
+
+# Publishes the packages of each release in this repository:
+# - the server image: the development build of the release (named in the release notes,
+#   <!-- image: sha-... -->) is copied from the private ghcr.io/stokbaek/quartermaster to
+#   ghcr.io/stokbaek/quartermaster-app:<version>, and to :latest for the latest release;
+# - the Helm chart of the release (quartermaster-<version>.tgz) goes to
+#   oci://ghcr.io/stokbaek/quartermaster-app/charts.
+# Run it by hand for an older release. No Actions storage: no caches and no artifacts.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag, for example v1.0.0"
+        required: true
+      image:
+        description: "Tag of the development image to copy (empty: from the release notes)"
+        required: false
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  packages:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+      PUBLIC_IMAGE: ghcr.io/${{ github.repository_owner }}/quartermaster-app
+      DEV_IMAGE: ghcr.io/${{ github.repository_owner }}/quartermaster
+      CHARTS: oci://ghcr.io/${{ github.repository_owner }}/quartermaster-app/charts
+    steps:
+      - name: Find the version and the development image
+        env:
+          IMAGE_INPUT: ${{ inputs.image }}
+        run: |
+          src="$IMAGE_INPUT"
+          if [ -z "$src" ]; then
+            src=$(gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json body -q .body \
+              | sed -n 's/.*<!-- image: \([^ ]*\) -->.*/\1/p' | head -1)
+          fi
+          [ -n "$src" ] || { echo "the notes of $TAG name no image: run the workflow by hand with the image input"; exit 1; }
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" -q .tag_name)
+          { echo "VERSION=${TAG#v}"; echo "SRC=$src"; echo "LATEST=$latest"; } >> "$GITHUB_ENV"
+      - name: Copy the server image
+        env:
+          # A classic token with only read:packages: the development image is private.
+          DEV_TOKEN: ${{ secrets.QM_DEV_IMAGES_TOKEN }}
+        run: |
+          [ -n "$DEV_TOKEN" ] || { echo "the secret QM_DEV_IMAGES_TOKEN is missing"; exit 1; }
+          copy() {
+            skopeo copy --all --retry-times 3 \
+              --src-creds "${{ github.repository_owner }}:$DEV_TOKEN" \
+              --dest-creds "${{ github.actor }}:${{ github.token }}" \
+              "docker://$DEV_IMAGE:$SRC" "docker://$PUBLIC_IMAGE:$1"
+          }
+          copy "$VERSION"
+          if [ "$LATEST" = "$TAG" ]; then copy latest; fi
+      - uses: azure/setup-helm@v4
+      - name: Push the Helm chart
+        run: |
+          mkdir -p "$RUNNER_TEMP/chart" && cd "$RUNNER_TEMP/chart"
+          chart="quartermaster-$VERSION.tgz"
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" --pattern "$chart"
+          # A chart must pull the public image. The first releases named the
+          # development image: such a chart is fixed, and replaced in the release.
+          tar -xzf "$chart"
+          repo=$(yq '.image.repository' quartermaster/values.yaml)
+          if [ "$repo" != "$PUBLIC_IMAGE" ]; then
+            yq -i ".image.repository = \"$PUBLIC_IMAGE\"" quartermaster/values.yaml
+            yq -i '.home = "https://github.com/'"$GITHUB_REPOSITORY"'" | .sources = ["https://github.com/'"$GITHUB_REPOSITORY"'"]' quartermaster/Chart.yaml
+            rm "$chart" && helm package quartermaster
+            gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber "$chart#Helm chart"
+            mkdir sums && (cd sums && gh release download "$TAG" -R "$GITHUB_REPOSITORY" --pattern 'quartermaster-*' \
+              && sha256sum quartermaster-* > SHA256SUMS && gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber SHA256SUMS)
+          fi
+          echo "${{ github.token }}" | helm registry login ghcr.io -u "${{ github.actor }}" --password-stdin
+          helm push "$chart" "$CHARTS"

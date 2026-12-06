@@ -1,6 +1,6 @@
 # Quartermaster
 
-This repository holds the releases of Quartermaster (the Android app, the Helm chart and
+This repository holds the releases of Quartermaster (the Android, Windows and Linux apps, the Helm chart and
 the release notes), the guide and the issues of the users. The code is not here.
 
 - **Download:** [the latest release](https://github.com/stokbaek/quartermaster-app/releases/latest)

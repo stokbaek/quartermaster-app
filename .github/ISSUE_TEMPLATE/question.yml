@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        The [guide](https://github.com/stokbaek/quartermaster-app/blob/main/docs/README.md) answers many questions.
+        The [guide](https://github.com/stokbaek/quartermaster-app/wiki) answers many questions.
   - type: textarea
     id: question
     attributes:

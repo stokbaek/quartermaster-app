@@ -4,7 +4,7 @@ This repository holds the releases of Quartermaster (the Android app, the Helm c
 the release notes), the guide and the issues of the users. The code is not here.
 
 - **Download:** [the latest release](https://github.com/stokbaek/quartermaster-app/releases/latest)
-- **Guide:** [how to set up the server and use the apps](docs/README.md)
+- **Guide:** [the wiki: how to set up the server and use the apps](https://github.com/stokbaek/quartermaster-app/wiki)
 - **Issues:** [report a problem, suggest an idea or ask a question](https://github.com/stokbaek/quartermaster-app/issues/new/choose)
 - **Server image:** `ghcr.io/stokbaek/quartermaster:<version>`
 - **Helm chart:** `oci://ghcr.io/stokbaek/charts/quartermaster`

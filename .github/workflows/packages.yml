@@ -1,19 +1,21 @@
 name: packages
 
-# Publishes the packages of each release in this repository:
+# Publishes the packages of each server release (tag server-v<version>):
 # - the server image: the development build of the release (named in the release notes,
 #   <!-- image: sha-... -->) is copied from the private ghcr.io/stokbaek/quartermaster to
-#   ghcr.io/stokbaek/quartermaster-app:<version>, and to :latest for the latest release;
+#   ghcr.io/stokbaek/quartermaster-app:<version>, with QM_RELEASE=<version> added, so
+#   the server shows its release number. :latest is the newest server release;
 # - the Helm chart of the release (quartermaster-<version>.tgz) goes to
 #   oci://ghcr.io/stokbaek/quartermaster-app/charts.
-# Run it by hand for an older release. No Actions storage: no caches and no artifacts.
+# App releases (tag v<version>) have no packages. The releases up to v1.0.5 had both
+# parts; run it by hand for one of them. No Actions storage: no caches and no artifacts.
 on:
   release:
     types: [published]
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag, for example v1.0.0"
+        description: "Release tag, for example server-v1.0.6"
         required: true
       image:
         description: "Tag of the development image to copy (empty: from the release notes)"
@@ -25,6 +27,8 @@ permissions:
 
 jobs:
   packages:
+    # A published app release has nothing to publish here.
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'server-v')
     runs-on: ubuntu-latest
     env:
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
@@ -43,22 +47,40 @@ jobs:
               | sed -n 's/.*<!-- image: \([^ ]*\) -->.*/\1/p' | head -1)
           fi
           [ -n "$src" ] || { echo "the notes of $TAG name no image: run the workflow by hand with the image input"; exit 1; }
-          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" -q .tag_name)
-          { echo "VERSION=${TAG#v}"; echo "SRC=$src"; echo "LATEST=$latest"; } >> "$GITHUB_ENV"
+          version=${TAG#server-}; version=${version#v}
+          # :latest follows the newest server release (never an app release).
+          newest=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" -q '.[] | select(.draft | not) | .tag_name' \
+            | grep -E '^server-v[0-9]' | sort -V | tail -1)
+          { echo "VERSION=$version"; echo "SRC=$src"; echo "NEWEST=$newest"; } >> "$GITHUB_ENV"
       - name: Copy the server image
         env:
           # A classic token with only read:packages: the development image is private.
           DEV_TOKEN: ${{ secrets.QM_DEV_IMAGES_TOKEN }}
         run: |
           [ -n "$DEV_TOKEN" ] || { echo "the secret QM_DEV_IMAGES_TOKEN is missing"; exit 1; }
-          copy() {
-            skopeo copy --all --retry-times 3 \
-              --src-creds "${{ github.repository_owner }}:$DEV_TOKEN" \
-              --dest-creds "${{ github.actor }}:${{ github.token }}" \
-              "docker://$DEV_IMAGE:$SRC" "docker://$PUBLIC_IMAGE:$1"
-          }
-          copy "$VERSION"
-          if [ "$LATEST" = "$TAG" ]; then copy latest; fi
+          skopeo copy --all --retry-times 3 \
+            --src-creds "${{ github.repository_owner }}:$DEV_TOKEN" \
+            --dest-creds "${{ github.actor }}:${{ github.token }}" \
+            "docker://$DEV_IMAGE:$SRC" "docker://$PUBLIC_IMAGE:$VERSION"
+      - uses: docker/setup-buildx-action@v3
+      - name: Add the release number to the image
+        run: |
+          # Settings on the copy, for each of its platforms; nothing runs, so no
+          # emulation is needed. No build cache.
+          echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          mkdir -p "$RUNNER_TEMP/release" && cd "$RUNNER_TEMP/release"
+          printf 'ARG BASE\nFROM ${BASE}\nARG VERSION\nENV QM_RELEASE=${VERSION}\nLABEL org.opencontainers.image.version=${VERSION}\n' > Dockerfile
+          # The platforms of the copy (the attestation entries have the platform unknown).
+          platforms=$(docker buildx imagetools inspect --raw "$PUBLIC_IMAGE:$VERSION" \
+            | jq -r '[.manifests[]? | .platform | select(.os != "unknown") | .os + "/" + .architecture] | join(",")')
+          [ -n "$platforms" ] || platforms=linux/amd64 # a single-platform image
+          echo "platforms: $platforms"
+          docker buildx build --platform "$platforms" --provenance=false \
+            --build-arg BASE="$PUBLIC_IMAGE:$VERSION" --build-arg VERSION="$VERSION" \
+            -t "$PUBLIC_IMAGE:$VERSION" --push .
+          if [ "$NEWEST" = "$TAG" ]; then
+            docker buildx imagetools create -t "$PUBLIC_IMAGE:latest" "$PUBLIC_IMAGE:$VERSION"
+          fi
       - uses: azure/setup-helm@v4
       - name: Push the Helm chart
         run: |
